@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>あなたの王国、今どの階層？</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Hiragino Sans', 'Yu Gothic', sans-serif;
+            background: #0a0a0a;
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+
+        .screen {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+        }
+
+        .screen::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.4);
+            z-index: 1;
+        }
+
+        .content {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            max-width: 90%;
+            width: 100%;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* START画面 */
+        #start-screen {
+            background: linear-gradient(45deg, #1a1a2e, #16213e, #0f3460);
+        }
+
+        .title {
+            font-size: clamp(1.8rem, 5vw, 2.5rem);
+            font-weight: bold;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            line-height: 1.3;
+        }
+
+        .subtitle {
+            font-size: clamp(1rem, 3vw, 1.3rem);
+            margin-bottom: 40px;
+            opacity: 0.9;
+            line-height: 1.5;
+        }
+
+        .start-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .start-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        /* 質問画面 */
+        .question-screen {
+            background-size: cover;
+            background-position: center;
+        }
+
+        .question-title {
+            font-size: clamp(1.3rem, 4vw, 1.8rem);
+            margin-bottom: 30px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border-radius: 10px;
+            backdrop-filter: blur(5px);
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .option {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 15px 20px;
+            font-size: 1rem;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(5px);
+            text-align: left;
+        }
+
+        .option:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.6);
+            transform: translateY(-1px);
+        }
+
+        .option.selected {
+            background: rgba(102, 126, 234, 0.3);
+            border-color: #667eea;
+        }
+
+        .next-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1rem;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        .next-btn.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .next-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        /* 結果画面 */
+        .result-title {
+            font-size: clamp(1.5rem, 4vw, 2rem);
+            margin-bottom: 30px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            line-height: 1.4;
+        }
+
+        .result-description {
+            font-size: clamp(0.9rem, 3vw, 1.1rem);
+            margin-bottom: 30px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 20px;
+            border-radius: 10px;
+            backdrop-filter: blur(5px);
+            line-height: 1.6;
+        }
+
+        .result-action {
+            font-size: clamp(0.9rem, 3vw, 1.1rem);
+            margin-bottom: 30px;
+            background: rgba(102, 126, 234, 0.2);
+            padding: 15px;
+            border-radius: 10px;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(102, 126, 234, 0.4);
+        }
+
+        .status-display {
+            margin-bottom: 30px;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 15px;
+            border-radius: 10px;
+            backdrop-filter: blur(5px);
+        }
+
+        .status-item {
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+        }
+
+        .stars {
+            color: #ffd700;
+            margin-left: 10px;
+        }
+
+        .action-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .action-btn {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            padding: 12px 25px;
+            font-size: 1rem;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(5px);
+            width: 200px;
+        }
+
+        .action-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.6);
+        }
+
+        .footer {
+            position: fixed;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.8rem;
+            opacity: 0.6;
+            text-align: center;
+            z-index: 10;
+        }
+
+        /* 画像フォールバック */
+        .fallback-bg {
+            background: linear-gradient(45deg, #1a1a2e, #16213e, #0f3460) !important;
+        }
+
+        .fallback-bg::after {
+            content: '🏰';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 5rem;
+            opacity: 0.3;
+            z-index: 0;
+        }
+
+        @media (max-width: 480px) {
+            .screen {
+                padding: 15px;
+            }
+            
+            .option {
+                padding: 12px 15px;
+                font-size: 0.95rem;
+            }
+            
+            .action-btn {
+                width: 180px;
+                padding: 10px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- START画面 -->
+    <div id="start-screen" class="screen">
+        <div class="content">
+            <h1 class="title">あなたの王国、今どの階層？</h1>
+            <p class="subtitle">あなたの王国は、今どの階層にある？</p>
+            <button class="start-btn" onclick="startTest()">はじめる</button>
+        </div>
+    </div>
+
+    <!-- 質問1 -->
+    <div id="question1" class="screen question-screen hidden">
+        <div class="content">
+            <h2 class="question-title">今のあなたに近いのは？</h2>
+            <div class="options">
+                <button class="option" onclick="selectOption(1, 'A')">A. 立て直し中</button>
+                <button class="option" onclick="selectOption(1, 'B')">B. 少し安定してきた</button>
+                <button class="option" onclick="selectOption(1, 'C')">C. 次に進みたい</button>
+                <button class="option" onclick="selectOption(1, 'D')">D. もう登る準備はできている</button>
+            </div>
+            <button class="next-btn" onclick="nextQuestion(2)">次へ</button>
+        </div>
+    </div>
+
+    <!-- 質問2 -->
+    <div id="question2" class="screen question-screen hidden">
+        <div class="content">
+            <h2 class="question-title">最近の感情は？</h2>
+            <div class="options">
+                <button class="option" onclick="selectOption(2, 'A')">A. 不安が多い</button>
+                <button class="option" onclick="selectOption(2, 'B')">B. 考える時間が増えた</button>
+                <button class="option" onclick="selectOption(2, 'C')">C. 行動したい</button>
+                <button class="option" onclick="selectOption(2, 'D')">D. 人を動かしたい</button>
+            </div>
+            <button class="next-btn" onclick="nextQuestion(3)">次へ</button>
+        </div>
+    </div>
+
+    <!-- 質問3 -->
+    <div id="question3" class="screen question-screen hidden">
+        <div class="content">
+            <h2 class="question-title">今一番強い欲求は？</h2>
+            <div class="options">
+                <button class="option" onclick="selectOption(3, 'A')">A. 安心</button>
+                <button class="option" onclick="selectOption(3, 'B')">B. 成長</button>
+                <button class="option" onclick="selectOption(3, 'C')">C. 挑戦</button>
+                <button class="option" onclick="selectOption(3, 'D')">D. 創造</button>
+            </div>
+            <button class="next-btn" onclick="showResult()">結果を見る</button>
+        </div>
+    </div>
+
+    <!-- 結果画面 -->
+    <div id="result-screen" class="screen hidden">
+        <div class="content">
+            <h2 class="result-title" id="result-title"></h2>
+            <p class="result-description" id="result-description"></p>
+            <p class="result-action" id="result-action"></p>
+            <div class="status-display" id="status-display"></div>
+            <div class="action-buttons">
+                <button class="action-btn" onclick="restartTest()">もう一度試す</button>
+                <button class="action-btn" onclick="shareResult()">結果を保存</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        3min App Series<br>
+        created by 世界王
+    </div>
+
+    <script>
+        let answers = {};
+        let currentQuestion = 0;
+
+        const questionBackgrounds = {
+            1: 'assets/illustrations/questions/q1_bottom_ruins.png',
+            2: 'assets/illustrations/questions/q2_library.png',
+            3: 'assets/illustrations/questions/q3_upper_terrace.png'
+        };
+
+        const resultData = {
+            'bottom': {
+                title: 'あなたは——最下層。',
+                description: '再構築の時期。\n壊れたものを見直す強さがある。',
+                action: '今必要な一手：\n小さな習慣をひとつ整える。',
+                background: 'assets/illustrations/results/result_bottom.png',
+                status: {
+                    stability: 2,
+                    influence: 1,
+                    creativity: 2
+                }
+            },
+            'middle': {
+                title: 'あなたは——中層。',
+                description: '知識と経験が積み上がっている。\n学びの段階を着実に進んでいる。',
+                action: '今必要な一手：\n学んだことを、ひとつ実行する。',
+                background: 'assets/illustrations/results/result_middle.png',
+                status: {
+                    stability: 3,
+                    influence: 2,
+                    creativity: 3
+                }
+            },
+            'upper': {
+                title: 'あなたは——上層。',
+                description: '他者に影響を与え始めている。\n実行力が形になり始めた。',
+                action: '今必要な一手：\n決断をひとつ、先送りしない。',
+                background: 'assets/illustrations/results/result_upper.png',
+                status: {
+                    stability: 4,
+                    influence: 4,
+                    creativity: 3
+                }
+            },
+            'top': {
+                title: 'あなたは——最上階。',
+                description: '創造のフェーズ。\nあなたの意志が王国を形づくる。',
+                action: '今必要な一手：\nひとつ、世界に出す。',
+                background: 'assets/illustrations/results/result_top.png',
+                status: {
+                    stability: 4,
+                    influence: 5,
+                    creativity: 5
+                }
+            }
+        };
+
+        function startTest() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('question1').classList.remove('hidden');
+            
+            // 質問1の背景を設定
+            const q1Screen = document.getElementById('question1');
+            const img = new Image();
+            img.onload = function() {
+                q1Screen.style.backgroundImage = `url('${questionBackgrounds[1]}')`;
+            };
+            img.onerror = function() {
+                q1Screen.classList.add('fallback-bg');
+            };
+            img.src = questionBackgrounds[1];
+            
+            currentQuestion = 1;
+        }
+
+        function selectOption(questionNum, option) {
+            answers[questionNum] = option;
+            
+            // 選択状態を視覚化
+            const questionScreen = document.getElementById(`question${questionNum}`);
+            const options = questionScreen.querySelectorAll('.option');
+            const nextBtn = questionScreen.querySelector('.next-btn');
+            
+            options.forEach(opt => opt.classList.remove('selected'));
+            event.target.classList.add('selected');
+            
+            // 次へボタンを有効化
+            nextBtn.classList.add('active');
+        }
+
+        function nextQuestion(nextNum) {
+            const currentScreen = document.getElementById(`question${currentQuestion}`);
+            const nextScreen = document.getElementById(`question${nextNum}`);
+            
+            currentScreen.classList.add('hidden');
+            nextScreen.classList.remove('hidden');
+            
+            // 背景画像を設定
+            const img = new Image();
+            img.onload = function() {
+                nextScreen.style.backgroundImage = `url('${questionBackgrounds[nextNum]}')`;
+            };
+            img.onerror = function() {
+                nextScreen.classList.add('fallback-bg');
+            };
+            img.src = questionBackgrounds[nextNum];
+            
+            currentQuestion = nextNum;
+        }
+
+        function calculateResult() {
+            const counts = { A: 0, B: 0, C: 0, D: 0 };
+            
+            Object.values(answers).forEach(answer => {
+                counts[answer]++;
+            });
+            
+            // 最多回答を判定
+            let maxCount = 0;
+            let resultType = '';
+            
+            if (counts.A >= maxCount) {
+                maxCount = counts.A;
+                resultType = 'bottom';
+            }
+            if (counts.B >= maxCount) {
+                maxCount = counts.B;
+                resultType = 'middle';
+            }
+            if (counts.C >= maxCount) {
+                maxCount = counts.C;
+                resultType = 'upper';
+            }
+            if (counts.D >= maxCount) {
+                maxCount = counts.D;
+                resultType = 'top';
+            }
+            
+            // 同点の場合は中間判定
+            const maxAnswers = Object.entries(counts).filter(([key, value]) => value === maxCount);
+            if (maxAnswers.length > 1) {
+                // 複数同点の場合、より上位を選択
+                if (counts.D > 0) resultType = 'upper';
+                else if (counts.C > 0) resultType = 'middle';
+                else resultType = 'bottom';
+            }
+            
+            return resultType;
+        }
+
+        function showResult() {
+            const resultType = calculateResult();
+            const result = resultData[resultType];
+            
+            // 結果画面を表示
+            document.getElementById(`question${currentQuestion}`).classList.add('hidden');
+            const resultScreen = document.getElementById('result-screen');
+            resultScreen.classList.remove('hidden');
+            
+            // 背景画像を設定
+            const img = new Image();
+            img.onload = function() {
+                resultScreen.style.backgroundImage = `url('${result.background}')`;
+            };
+            img.onerror = function() {
+                resultScreen.classList.add('fallback-bg');
+            };
+            img.src = result.background;
+            
+            // 結果内容を設定
+            document.getElementById('result-title').textContent = result.title;
+            document.getElementById('result-description').textContent = result.description;
+            document.getElementById('result-action').textContent = result.action;
+            
+            // ステータス表示
+            const statusDisplay = document.getElementById('status-display');
+            const generateStars = (count) => '★'.repeat(count) + '☆'.repeat(5 - count);
+            
+            statusDisplay.innerHTML = `
+                <div class="status-item">王国安定度：<span class="stars">${generateStars(result.status.stability)}</span></div>
+                <div class="status-item">影響力：<span class="stars">${generateStars(result.status.influence)}</span></div>
+                <div class="status-item">創造力：<span class="stars">${generateStars(result.status.creativity)}</span></div>
+            `;
+        }
+
+        function restartTest() {
+            answers = {};
+            currentQuestion = 0;
+            
+            // 全画面を隠す
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.add('hidden');
+                screen.classList.remove('fallback-bg');
+                screen.style.backgroundImage = '';
+            });
+            
+            // 選択状態をリセット
+            document.querySelectorAll('.option').forEach(option => {
+                option.classList.remove('selected');
+            });
+            
+            document.querySelectorAll('.next-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // スタート画面を表示
+            document.getElementById('start-screen').classList.remove('hidden');
+        }
+
+        function shareResult() {
+            // 簡単な共有機能（スクリーンショット推奨メッセージ）
+            alert('スクリーンショットを撮って結果をシェアしてください！\n\n#3minApp #あなたの王国');
+        }
+
+        // 初期化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 画像のプリロード
+            Object.values(questionBackgrounds).forEach(src => {
+                const img = new Image();
+                img.src = src;
+            });
+            
+            Object.values(resultData).forEach(result => {
+                const img = new Image();
+                img.src = result.background;
+            });
+        });
+    </script>
+</body>
+</html>
